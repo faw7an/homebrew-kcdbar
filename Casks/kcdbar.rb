@@ -13,6 +13,27 @@ cask "kcdbar" do
   name "KCDBar"
   desc "Native macOS menu bar client for the kcd daemon"
   homepage "https://github.com/faw7an/kcdbar"
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
   app "KCDBar.app"
+
+  postflight_steps do
+    run "/usr/bin/xattr",
+        args: ["-dr", "com.apple.quarantine", "{{appdir}}/KCDBar.app"],
+        sudo: false
+  end
+
+  caveats <<~EOS
+    KCDBar is not notarized. This cask recursively removes the
+    com.apple.quarantine attribute from KCDBar.app after installation and
+    upgrades. This affects KCDBar.app only and allows macOS to open this
+    downloaded app without the quarantine warning. Install only if you trust
+    this source.
+
+    To build KCDBar from source instead:
+      git clone https://github.com/faw7an/kcdbar.git
+      cd kcdbar
+      swift test -c release
+      ./scripts/build-app.sh /tmp/KCDBar.app
+      codesign --verify --deep --strict /tmp/KCDBar.app
+  EOS
 end
