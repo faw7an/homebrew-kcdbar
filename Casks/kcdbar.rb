@@ -1,13 +1,13 @@
 cask "kcdbar" do
-  version "0.1.0.13"
+  version "0.1.0.14"
 
   on_arm do
-    sha256 "4103cc7c2ee30c3e6e9c18f93ade1d49af7adbcaddbe00686689ef30626da94f"
-    url "https://github.com/faw7an/homebrew-kcdbar/releases/download/brew-0.1.0.13/KCDBar-macos-arm64.dmg"
+    sha256 "8ad1a9935dded5d860d86e7433ce7ac905ce32a9ebf09624195efb61c0ea08fa"
+    url "https://github.com/faw7an/homebrew-kcdbar/releases/download/brew-0.1.0.14/KCDBar-macos-arm64.dmg"
   end
   on_intel do
-    sha256 "7630318f438c83a56b444940f1e72ab2aae33087868d0ae0374f361082c4ec58"
-    url "https://github.com/faw7an/homebrew-kcdbar/releases/download/brew-0.1.0.13/KCDBar-macos-x86_64.dmg"
+    sha256 "fc738231d70db4496d40ac7f13a3d50825859df808d90b610606fb710b4270b3"
+    url "https://github.com/faw7an/homebrew-kcdbar/releases/download/brew-0.1.0.14/KCDBar-macos-x86_64.dmg"
   end
 
   name "KCDBar"
