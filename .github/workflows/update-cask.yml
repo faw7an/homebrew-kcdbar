@@ -1,0 +1,128 @@
+name: Update a Homebrew cask
+
+on:
+  workflow_call:
+    inputs:
+      tap_repository:
+        description: Owner/repository for the tap to update
+        required: true
+        type: string
+      cask:
+        description: Existing Casks/<name>.rb to update
+        required: true
+        type: string
+      version:
+        description: Version to write into the cask
+        required: true
+        type: string
+      source_repository:
+        description: Owner/repository that built the assets
+        required: true
+        type: string
+      artifact_pattern:
+        description: Actions artifact name pattern containing the release files
+        required: true
+        type: string
+      asset_map:
+        description: JSON map from cask architecture stanza to artifact filename
+        required: true
+        type: string
+    secrets:
+      tap_token:
+        description: Contents read/write token for the destination tap
+        required: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      TAP_ENABLED: ${{ secrets.tap_token != '' }}
+      TAP_TOKEN: ${{ secrets.tap_token }}
+      TAP_REPOSITORY: ${{ inputs.tap_repository }}
+      CASK: ${{ inputs.cask }}
+      VERSION: ${{ inputs.version }}
+      SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+      ASSET_MAP: ${{ inputs.asset_map }}
+      RELEASE_TAG: brew-${{ inputs.cask }}-${{ inputs.version }}
+    steps:
+      - name: Skip when publishing credentials are absent
+        if: env.TAP_ENABLED != 'true'
+        run: echo 'Homebrew update skipped; pass a tap_token secret with Contents write access.'
+
+      - name: Check out the generic updater
+        if: env.TAP_ENABLED == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: faw7an/homebrew-kcdbar
+          ref: main
+          path: updater
+
+      - name: Check out the destination tap
+        if: env.TAP_ENABLED == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.tap_repository }}
+          ref: main
+          token: ${{ secrets.tap_token }}
+          path: tap
+
+      - name: Download release artifacts from the caller run
+        if: env.TAP_ENABLED == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ inputs.artifact_pattern }}
+          path: ${{ runner.temp }}/homebrew-artifacts
+          merge-multiple: true
+
+      - name: Update cask and generate the catalogue
+        if: env.TAP_ENABLED == 'true'
+        run: |
+          python3 updater/scripts/update_cask.py \
+            --root tap \
+            --artifacts-dir "$RUNNER_TEMP/homebrew-artifacts" \
+            --tap-repository "$TAP_REPOSITORY" \
+            --cask "$CASK" \
+            --version "$VERSION" \
+            --release-tag "$RELEASE_TAG" \
+            --asset-map "$ASSET_MAP"
+
+      - name: Publish immutable Homebrew release assets
+        if: env.TAP_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.tap_token }}
+        run: |
+          shopt -s nullglob
+          assets=("$RUNNER_TEMP"/homebrew-artifacts/publish/*)
+          if (( ${#assets[@]} == 0 )); then
+            echo 'No Homebrew release assets were prepared.' >&2
+            exit 1
+          fi
+          notes="Automated ${CASK} Homebrew assets from ${SOURCE_REPOSITORY}, version ${VERSION}."
+          if gh release view "$RELEASE_TAG" --repo "$TAP_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --repo "$TAP_REPOSITORY" \
+              --title "${CASK} ${VERSION}" --notes "$notes"
+            gh release upload "$RELEASE_TAG" "${assets[@]}" \
+              --repo "$TAP_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --repo "$TAP_REPOSITORY" --title "${CASK} ${VERSION}" \
+              --notes "$notes"
+          fi
+
+      - name: Commit cask and catalogue update
+        if: env.TAP_ENABLED == 'true'
+        working-directory: tap
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "Casks/${CASK}.rb" README.md
+          if git diff --cached --quiet; then
+            echo 'Cask and catalogue are already current.'
+            exit 0
+          fi
+          git commit -m "chore(cask): update ${CASK} to ${VERSION}"
+          git push origin HEAD:main

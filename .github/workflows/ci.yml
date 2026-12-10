@@ -1,0 +1,26 @@
+name: Tap checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test cask automation
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Check README catalogue
+        run: |
+          python3 scripts/generate_cask_table.py --tap-repository "$GITHUB_REPOSITORY"
+          git diff --exit-code -- README.md
+      - name: Check cask Ruby syntax and style
+        run: |
+          for cask in Casks/*.rb; do ruby -c "$cask"; done
+          brew style --cask Casks/*.rb
