@@ -23,4 +23,11 @@ jobs:
       - name: Check cask Ruby syntax and style
         run: |
           for cask in Casks/*.rb; do ruby -c "$cask"; done
-          brew style --cask Casks/*.rb
+          brew tap faw7an/kcdbar
+          tap_dir="$(brew --repository faw7an/kcdbar)"
+          mkdir -p "$tap_dir/Casks"
+          cp Casks/*.rb "$tap_dir/Casks/"
+          for cask in Casks/*.rb; do
+            token="$(basename "$cask" .rb)"
+            brew style --cask "faw7an/kcdbar/$token"
+          done
