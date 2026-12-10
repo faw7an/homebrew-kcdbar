@@ -17,7 +17,7 @@ brew upgrade --cask kcdbar
 <!-- CASK_TABLE_START -->
 | Cask | Description | Platform | Install |
 |---|---|---|---|
-| [`kcdbar`](https://github.com/faw7an/kcdbar) | Native macOS menu bar client for the kcd daemon | macOS (Apple Silicon, Intel) | `brew install --cask faw7an/kcdbar/kcdbar` |
+| [`kcdbar`](https://github.com/faw7an/kcdbar) | Native menu bar client for the kcd daemon | macOS (Apple Silicon, Intel) | `brew install --cask faw7an/kcdbar/kcdbar` |
 <!-- CASK_TABLE_END -->
 
 Each successful push to `main` in
